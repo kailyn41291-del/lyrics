@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Teleprompter Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;display:inline-block;line-height:1;text-transform:none;white-space:nowrap}
+body{background:#000;color:#e5e2e1;font-family:'Inter',sans-serif;height:100vh;overflow:hidden}
+.app{display:grid;grid-template-columns:260px 1fr;height:100vh}
+.sidebar{background:#1c1b1b;border-right:1px solid #444748;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.sid-head{padding:16px;border-bottom:1px solid rgba(68,71,72,.3)}
+.sid-user{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.avatar{width:42px;height:42px;border-radius:6px;border:1px solid #444748;background:#353535;display:flex;align-items:center;justify-content:center;color:#adc6ff}
+.avatar-info .name{display:block;font-size:14px;font-weight:700;color:#c9c6c5}
+.avatar-info .sub{display:block;font-size:12px;color:#8e9192}
+.live-badge{display:flex;align-items:center;gap:6px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.live-txt{font-size:11px;color:#8e9192;text-transform:uppercase;letter-spacing:.05em}
+.sid-nav{flex:1;overflow-y:auto;padding:8px 0}
+.sid-nav::-webkit-scrollbar{width:4px}
+.sid-nav::-webkit-scrollbar-thumb{background:#262626;border-radius:10px}
+.sec-btn{display:flex;align-items:center;justify-content:space-between;width:100%;background:#353535;color:#adc6ff;border-left:2px solid #adc6ff;padding:8px 16px;cursor:pointer;border-top:none;border-right:none;border-bottom:none;font-family:'Inter',sans-serif;font-size:14px}
+.artist-sec{padding:4px 16px 4px}
+.artist-lbl{font-size:11px;color:#8e9192;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
+.artist-lbl .lbl-btns{display:flex;gap:2px}
+.icon-btn{background:none;border:none;cursor:pointer;color:#8e9192;padding:0 2px;line-height:1;display:flex;align-items:center}
+.icon-btn:hover{color:#c9c6c5}
+.song-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0 5px 16px;font-size:13px;color:#8e9192;cursor:pointer;border-radius:4px;user-select:none}
+.song-row:hover{color:#c9c6c5;background:rgba(255,255,255,.03)}
+.song-row .row-actions{opacity:0;display:flex;gap:4px}
+.song-row:hover .row-actions{opacity:1}
+.row-actions .icon-btn{font-size:14px}
+.nav-a{display:flex;align-items:center;gap:8px;color:#8e9192;padding:8px 16px;cursor:pointer;font-size:14px}
+.nav-a:hover{background:#2a2a2a;color:#c9c6c5}
+.sid-foot{padding:10px 12px;border-top:1px solid rgba(68,71,72,.3)}
+.btn-blue{display:flex;align-items:center;gap:4px;padding:6px 14px;background:#007AFF;border:none;border-radius:8px;color:#fff;cursor:pointer;font-size:12px;font-weight:700;font-family:'Inter',sans-serif}
+.btn-blue:hover{filter:brightness(1.1)}
+.main{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{height:56px;border-bottom:1px solid rgba(68,71,72,.3);display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(0,0,0,.9);flex-shrink:0}
+.tb-left{display:flex;align-items:center;gap:12px}
+.tb-title{font-size:17px;font-weight:800;color:#c9c6c5;letter-spacing:-.03em}
+.divv{width:1px;height:20px;background:#444748}
+.search-wrap{position:relative}
+.search-wrap .s-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:#8e9192;font-size:18px;pointer-events:none}
+.search-wrap input{background:#050505;border:1px solid rgba(68,71,72,.5);border-radius:8px;padding:6px 12px 6px 32px;width:200px;color:#e5e2e1;font-family:'Inter',sans-serif;font-size:13px;outline:none}
+.search-wrap input:focus{border-color:#007AFF}
+.search-wrap input::placeholder{color:rgba(142,145,146,.4)}
+.content{flex:1;overflow-y:auto;padding:24px 28px 80px}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:#262626;border-radius:10px}
+.ch1{font-size:26px;font-weight:700;color:#e5e2e1;letter-spacing:-.02em;margin-bottom:4px}
+.ch2{font-size:13px;color:#8e9192;margin-bottom:18px}
+.sel-bar{background:#20201f;border-radius:8px;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-size:13px;color:#8e9192}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:#0d0d0d;border:1px solid #262626;border-radius:12px;padding:14px;cursor:pointer;position:relative;overflow:hidden;user-select:none}
+.card:hover{border-color:#404040}
+.card.sel{border:1.5px solid #007AFF}
+.c-stripe{position:absolute;top:0;left:0;width:3px;height:100%}
+.c-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.badge{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500;text-transform:uppercase}
+.b-green{background:rgba(34,197,94,.1);color:#22c55e}
+.b-blue{background:rgba(0,122,255,.15);color:#007AFF}
+.c-acts{display:flex;gap:4px;opacity:0}
+.card:hover .c-acts{opacity:1}
+.c-acts .icon-btn{color:#8e9192;font-size:17px}
+.c-acts .icon-btn:hover{color:#c9c6c5}
+.c-acts .icon-btn.danger:hover{color:#f87171}
+.card h3{font-size:16px;font-weight:600;color:#c9c6c5;margin-bottom:3px}
+.card .c-meta{font-size:13px;color:#8e9192;margin-bottom:14px}
+.c-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(68,71,72,.2);padding-top:10px}
+.c-preview{display:flex;align-items:center;gap:4px;color:#8e9192;font-size:11px;overflow:hidden;max-width:65%}
+.c-preview span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-artist{font-size:11px;color:#adc6ff}
+.card-add{border:2px dashed #262626;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;cursor:pointer;min-height:150px}
+.card-add:hover{border-color:rgba(0,122,255,.5);background:rgba(0,122,255,.05)}
+.card-add .icon-btn{font-size:36px;color:#8e9192;pointer-events:none}
+.card-add:hover .icon-btn{color:#007AFF}
+.card-add span{font-size:13px;color:#8e9192;margin-top:8px}
+.card-add:hover span{color:#c9c6c5}
+.footer{position:fixed;bottom:0;left:260px;right:0;height:58px;background:#20201f;border-top:1px solid rgba(68,71,72,.3);padding:0 28px;display:flex;align-items:center;justify-content:space-between;z-index:50}
+.ft-left{display:flex;align-items:center;gap:12px;font-size:12px;color:#8e9192;text-transform:uppercase;letter-spacing:.04em}
+.ft-divv{width:1px;height:14px;background:#444748}
+.btn-del{display:flex;align-items:center;gap:4px;background:none;border:none;color:#8e9192;cursor:pointer;font-size:12px;font-family:'Inter',sans-serif;opacity:.35;pointer-events:none}
+.btn-del.on{opacity:1;pointer-events:auto}
+.btn-del.on:hover{color:#f87171}
+.ft-right{display:flex;align-items:center;gap:16px}
+.ft-info strong{display:block;font-size:13px;color:#c9c6c5;font-weight:700;text-align:right}
+.ft-info span{display:block;font-size:10px;color:#8e9192;text-align:right}
+.btn-export{display:flex;align-items:center;gap:6px;padding:8px 18px;background:#007AFF;border:none;border-radius:8px;color:#fff;cursor:pointer;font-size:12px;font-weight:700;font-family:'Inter',sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.btn-export:hover{filter:brightness(1.1)}
+.btn-export:disabled{opacity:.5;cursor:not-allowed;filter:none}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:200}
+.modal{background:#1c1b1b;border:1px solid #444748;border-radius:12px;padding:20px;width:460px;max-width:90vw}
+.modal h3{font-size:15px;font-weight:600;color:#e5e2e1;margin-bottom:14px}
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.fg label{font-size:11px;color:#8e9192;text-transform:uppercase;letter-spacing:.04em}
+.fg input,.fg textarea{background:#0d0d0d;border:1px solid #444748;border-radius:8px;padding:8px 10px;color:#e5e2e1;font-family:'Inter',sans-serif;font-size:13px;width:100%;outline:none}
+.fg input:focus,.fg textarea:focus{border-color:#007AFF}
+.fg textarea{resize:vertical;min-height:180px;line-height:1.6}
+.m-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.mbtn{padding:7px 16px;border-radius:8px;font-size:13px;cursor:pointer;border:1px solid #444748;background:transparent;color:#e5e2e1;font-family:'Inter',sans-serif}
+.mbtn:hover{background:#353535}
+.mbtn.primary{background:#007AFF;border-color:#007AFF;color:#fff}
+.mbtn.primary:hover{filter:brightness(1.1)}
+.toast{position:fixed;bottom:70px;right:20px;background:#1D9E75;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;z-index:300;opacity:0;transition:opacity .3s;pointer-events:none;font-family:'Inter',sans-serif}
+.toast.show{opacity:1}
+.empty{text-align:center;padding:80px 20px;color:#8e9192}
+.empty .eicon{font-size:48px;display:block;margin-bottom:12px;color:#444748}
+.empty p{font-size:14px}
+.loading-pptx{font-size:11px;color:#8e9192;padding:4px 10px;border-radius:6px;background:#1c1b1b;border:1px solid #333}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sid-head">
+      <div class="sid-user">
+        <div class="avatar"><span class="material-symbols-outlined">mic</span></div>
+        <div class="avatar-info">
+          <span class="name">提詞管理系統</span>
+          <span class="sub">Teleprompter Pro</span>
+        </div>
+      </div>
+      <div class="live-badge">
+        <div class="live-dot"></div>
+        <span class="live-txt" id="liveStatus">載入中...</span>
+      </div>
+    </div>
+    <div class="sid-nav" id="sidNav"></div>
+    <div class="sid-foot">
+      <button class="btn-blue" style="width:100%;justify-content:center" onclick="openAddArtist()">
+        <span class="material-symbols-outlined" style="font-size:16px">add_circle</span> 新增藝人
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="tb-left">
+        <span class="tb-title">Teleprompter Pro</span>
+        <div class="divv"></div>
+        <div class="search-wrap">
+          <span class="material-symbols-outlined s-icon">search</span>
+          <input type="text" id="searchInput" placeholder="搜尋歌曲..." oninput="doSearch()">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="loading-pptx" id="pptxStatus">PPT 套件載入中...</span>
+        <button class="btn-blue" onclick="openAddSong()">
+          <span class="material-symbols-outlined" style="font-size:16px">add_circle</span> 新增歌曲
+        </button>
+      </div>
+    </div>
+
+    <div class="content" id="mainContent">
+      <div class="empty">
+        <span class="material-symbols-outlined eicon">library_music</span>
+        <p>從左側選擇藝人，或點「新增藝人」開始</p>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="ft-left">
+        <span id="selCount">已選：0</span>
+        <div class="ft-divv"></div>
+        <button class="btn-del" id="delBtn" onclick="deleteSelected()">
+          <span class="material-symbols-outlined" style="font-size:15px">delete</span> 刪除
+        </button>
+      </div>
+      <div class="ft-right">
+        <div class="ft-info">
+          <strong id="ftArtist">請選擇藝人</strong>
+          <span id="ftSub">—</span>
+        </div>
+        <button class="btn-export" id="exportBtn" onclick="exportSelected()" disabled>
+          <span class="material-symbols-outlined" style="font-size:15px">present_to_all</span> 匯出 PPT
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── 狀態 ────────────────────────────────────────────────────
+var db = JSON.parse(localStorage.getItem('tpro') || '{"artists":[]}');
+var curId = null;
+var sel = new Set();
+var MAX = 20;
+var pptxLoaded = false;
+
+// ─── 工具 ────────────────────────────────────────────────────
+function save() { localStorage.setItem('tpro', JSON.stringify(db)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 2500);
+}
+function splitLine(text, max) {
+  max = max || MAX;
+  if (!text || !text.trim()) return [];
+  var lines = text.trim().split('\n');
+  var res = [];
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line) continue;
+    if (line.length <= max) { res.push(line); continue; }
+    var rem = line;
+    while (rem.length > max) {
+      var at = max;
+      var breakers = ' \u3000，。！？、；：';
+      for (var j = max - 1; j >= Math.floor(max / 2); j--) {
+        if (breakers.indexOf(rem[j]) >= 0) { at = j + 1; break; }
+      }
+      res.push(rem.slice(0, at).trim());
+      rem = rem.slice(at).trim();
+    }
+    if (rem) res.push(rem.trim());
+  }
+  return res;
+}
+
+// ─── 載入 pptxgenjs ──────────────────────────────────────────
+(function loadPptx() {
+  var script = document.createElement('script');
+  script.src = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+  script.onload = function() {
+    pptxLoaded = true;
+    document.getElementById('pptxStatus').textContent = '✓ 就緒';
+    document.getElementById('pptxStatus').style.color = '#22c55e';
+    document.getElementById('liveStatus').textContent = '系統就緒';
+    if (curId) document.getElementById('exportBtn').disabled = false;
+  };
+  script.onerror = function() {
+    document.getElementById('pptxStatus').textContent = '⚠ PPT 套件載入失敗';
+    document.getElementById('pptxStatus').style.color = '#f87171';
+  };
+  document.head.appendChild(script);
+})();
+
+// ─── Sidebar ─────────────────────────────────────────────────
+function renderSidebar() {
+  var nav = document.getElementById('sidNav');
+  var h = '';
+  h += '<button class="sec-btn"><div style="display:flex;align-items:center;gap:8px"><span class="material-symbols-outlined" style="font-size:17px">person</span>藝人</div><span class="material-symbols-outlined" style="font-size:17px">expand_more</span></button>';
+  h += '<div style="background:rgba(0,0,0,.15);padding:4px 0">';
+  if (!db.artists.length) {
+    h += '<p style="padding:8px 16px;font-size:12px;color:#8e9192">尚無藝人</p>';
+  } else {
+    for (var i = 0; i < db.artists.length; i++) {
+      var a = db.artists[i];
+      var isActive = a.id === curId;
+      h += '<div class="artist-sec">';
+      h += '<div class="artist-lbl">';
+      h += '<span style="cursor:pointer;color:' + (isActive ? '#c9c6c5' : '#8e9192') + ';font-weight:' + (isActive ? '600' : '400') + '" data-select="' + esc(a.id) + '">' + esc(a.name) + '</span>';
+      h += '<div class="lbl-btns">';
+      h += '<button class="icon-btn" data-addsong="' + esc(a.id) + '" title="新增歌曲"><span class="material-symbols-outlined" style="font-size:14px">add</span></button>';
+      h += '<button class="icon-btn" data-delarist="' + esc(a.id) + '" title="刪除藝人"><span class="material-symbols-outlined" style="font-size:14px">delete</span></button>';
+      h += '</div></div>';
+      for (var j = 0; j < a.songs.length; j++) {
+        var s = a.songs[j];
+        h += '<div class="song-row" data-play="' + esc(a.id) + ':' + esc(s.id) + '">';
+        h += '<span>' + esc(s.title) + '</span>';
+        h += '<div class="row-actions">';
+        h += '<button class="icon-btn" data-editsong="' + esc(a.id) + ':' + esc(s.id) + '" title="編輯"><span class="material-symbols-outlined" style="font-size:14px">edit</span></button>';
+        h += '<button class="icon-btn" data-play="' + esc(a.id) + ':' + esc(s.id) + '" title="匯出PPT"><span class="material-symbols-outlined" style="font-size:14px">download</span></button>';
+        h += '</div></div>';
+      }
+      h += '</div>';
+    }
+  }
+  h += '</div>';
+  h += '<div class="nav-a"><span class="material-symbols-outlined" style="font-size:17px">history</span> 最近使用</div>';
+  h += '<div class="nav-a"><span class="material-symbols-outlined" style="font-size:17px">star</span> 我的最愛</div>';
+  nav.innerHTML = h;
+}
+
+// ─── 主內容 ──────────────────────────────────────────────────
+function renderMain(filter) {
+  filter = filter || '';
+  var artist = getArtist(curId);
+  var mc = document.getElementById('mainContent');
+  var sc = document.getElementById('selCount');
+  var db2 = document.getElementById('delBtn');
+  var eb = document.getElementById('exportBtn');
+
+  sc.textContent = '已選：' + sel.size;
+  db2.className = 'btn-del' + (sel.size ? ' on' : '');
+  if (artist) {
+    document.getElementById('ftArtist').textContent = artist.name;
+    document.getElementById('ftSub').textContent = artist.songs.length + ' 首歌曲';
+    eb.disabled = !pptxLoaded;
+  } else {
+    eb.disabled = true;
+  }
+
+  if (!artist) {
+    mc.innerHTML = '<div class="empty"><span class="material-symbols-outlined eicon">library_music</span><p>從左側選擇藝人，或點「新增藝人」開始</p></div>';
+    return;
+  }
+
+  var songs = filter
+    ? artist.songs.filter(function(s) { return s.title.indexOf(filter) >= 0 || s.lyrics.indexOf(filter) >= 0; })
+    : artist.songs;
+
+  var h = '';
+  h += '<p class="ch1">' + esc(artist.name) + ' 的歌單</p>';
+  h += '<p class="ch2">共 ' + artist.songs.length + ' 首歌曲・點擊卡片勾選後右下角匯出 PPT</p>';
+
+  if (sel.size) {
+    h += '<div class="sel-bar"><span>已選 <strong style="color:#c9c6c5">' + sel.size + '</strong> 首</span>';
+    h += '<button class="mbtn" style="padding:4px 10px;font-size:12px" data-clearsel="1">取消選擇</button></div>';
+  }
+
+  h += '<div class="cards">';
+  for (var i = 0; i < songs.length; i++) {
+    var s = songs[i];
+    var isSel = sel.has(s.id);
+    var slideN = splitLine(s.lyrics).length;
+    var preview = (s.lyrics.trim().split('\n')[0] || '').slice(0, 16);
+    h += '<div class="card' + (isSel ? ' sel' : '') + '" data-toggle="' + esc(s.id) + '">';
+    h += '<div class="c-stripe" style="background:' + (isSel ? '#007AFF' : '#22c55e') + '"></div>';
+    h += '<div class="c-top">';
+    h += '<span class="badge ' + (isSel ? 'b-blue' : 'b-green') + '">' + (isSel ? '✓ 已選' : '歌曲') + '</span>';
+    h += '<div class="c-acts">';
+    h += '<button class="icon-btn" data-editsong="' + esc(artist.id) + ':' + esc(s.id) + '" title="編輯"><span class="material-symbols-outlined" style="font-size:17px">edit</span></button>';
+    h += '<button class="icon-btn" data-play="' + esc(artist.id) + ':' + esc(s.id) + '" title="匯出PPT"><span class="material-symbols-outlined" style="font-size:17px">download</span></button>';
+    h += '<button class="icon-btn danger" data-delsong="' + esc(artist.id) + ':' + esc(s.id) + '" title="刪除"><span class="material-symbols-outlined" style="font-size:17px">delete</span></button>';
+    h += '</div></div>';
+    h += '<h3>' + esc(s.title) + '</h3>';
+    h += '<p class="c-meta">' + s.lyrics.split('\n').filter(function(l) { return l.trim(); }).length + ' 行歌詞・' + slideN + ' 張投影片</p>';
+    h += '<div class="c-foot"><div class="c-preview"><span class="material-symbols-outlined" style="font-size:15px">music_note</span><span>' + esc(preview) + '…</span></div>';
+    h += '<span class="c-artist">' + esc(artist.name) + '</span></div>';
+    h += '</div>';
+  }
+  h += '<div class="card-add" data-addhere="1"><span class="material-symbols-outlined icon-btn">add_circle</span><span>新增歌曲</span></div>';
+  h += '</div>';
+  mc.innerHTML = h;
+}
+
+// ─── 事件委派（解決點不動的根本原因）────────────────────────
+document.addEventListener('click', function(e) {
+  var el = e.target;
+  // 往上找有 data 屬性的元素（最多 5 層）
+  for (var i = 0; i < 5; i++) {
+    if (!el || el === document) break;
+
+    if (el.dataset.select) { selectArtist(el.dataset.select); return; }
+    if (el.dataset.addsong) { openAddSongFor(el.dataset.addsong); return; }
+    if (el.dataset.delarist) { delArtist(el.dataset.delarist); return; }
+    if (el.dataset.play) {
+      var parts = el.dataset.play.split(':');
+      quickExport(parts[0], parts[1]); return;
+    }
+    if (el.dataset.editsong) {
+      var parts = el.dataset.editsong.split(':');
+      editSong(parts[0], parts[1]); return;
+    }
+    if (el.dataset.delsong) {
+      var parts = el.dataset.delsong.split(':');
+      delSong(parts[0], parts[1]); return;
+    }
+    if (el.dataset.toggle) { toggleSel(el.dataset.toggle); return; }
+    if (el.dataset.clearsel) { sel.clear(); renderMain(); return; }
+    if (el.dataset.addhere) { openAddSong(); return; }
+
+    el = el.parentElement;
+  }
+});
+
+// ─── 藝人 ────────────────────────────────────────────────────
+function getArtist(id) {
+  for (var i = 0; i < db.artists.length; i++) if (db.artists[i].id === id) return db.artists[i];
+  return null;
+}
+function getSong(a, sid) {
+  for (var j = 0; j < a.songs.length; j++) if (a.songs[j].id === sid) return a.songs[j];
+  return null;
+}
+function selectArtist(id) {
+  curId = id; sel.clear();
+  renderSidebar(); renderMain();
+}
+function openAddArtist() {
+  modal('<h3>新增藝人</h3><div class="fg"><label>藝人名稱</label><input type="text" id="f_aname" placeholder="例：品冠"></div><div class="m-acts"><button class="mbtn" onclick="closeModal()">取消</button><button class="mbtn primary" onclick="doAddArtist()">新增</button></div>');
+  focus('f_aname');
+}
+function doAddArtist() {
+  var n = val('f_aname'); if (!n) return;
+  var a = { id: uid(), name: n, songs: [] };
+  db.artists.push(a); save(); closeModal();
+  selectArtist(a.id); toast('已新增藝人「' + n + '」');
+}
+function delArtist(id) {
+  var a = getArtist(id); if (!a) return;
+  if (!confirm('確定刪除藝人「' + a.name + '」及所有歌曲？')) return;
+  db.artists = db.artists.filter(function(x) { return x.id !== id; });
+  if (curId === id) curId = null;
+  save(); renderSidebar(); renderMain(); toast('已刪除「' + a.name + '」');
+}
+
+// ─── 歌曲 ────────────────────────────────────────────────────
+function openAddSong() { if (!curId) { alert('請先選擇藝人'); return; } openAddSongFor(curId); }
+function openAddSongFor(aid) {
+  modal('<h3>新增歌曲</h3><div class="fg"><label>歌曲名稱</label><input type="text" id="f_stitle" placeholder="例：哈囉" data-aid="' + esc(aid) + '"></div><div class="fg"><label>歌詞（直接貼上）</label><textarea id="f_slyrics" placeholder="每行一句，空行為段落分隔..."></textarea></div><div class="m-acts"><button class="mbtn" onclick="closeModal()">取消</button><button class="mbtn primary" onclick="doAddSong()">儲存</button></div>');
+  focus('f_stitle');
+}
+function doAddSong() {
+  var el = document.getElementById('f_stitle');
+  var aid = el.dataset.aid;
+  var t = el.value.trim(); var l = val('f_slyrics');
+  if (!t || !l) return;
+  var a = getArtist(aid); if (!a) return;
+  a.songs.push({ id: uid(), title: t, lyrics: l });
+  save(); closeModal(); renderSidebar(); renderMain(); toast('已新增「' + t + '」');
+}
+function editSong(aid, sid) {
+  var a = getArtist(aid); var s = getSong(a, sid); if (!s) return;
+  modal('<h3>編輯歌曲</h3><div class="fg"><label>歌曲名稱</label><input type="text" id="f_etitle" value="' + esc(s.title) + '" data-aid="' + esc(aid) + '" data-sid="' + esc(sid) + '"></div><div class="fg"><label>歌詞</label><textarea id="f_elyrics">' + esc(s.lyrics) + '</textarea></div><div class="m-acts"><button class="mbtn" onclick="closeModal()">取消</button><button class="mbtn primary" onclick="doEditSong()">儲存</button></div>');
+  focus('f_etitle');
+}
+function doEditSong() {
+  var el = document.getElementById('f_etitle');
+  var aid = el.dataset.aid; var sid = el.dataset.sid;
+  var t = el.value.trim(); var l = val('f_elyrics');
+  if (!t || !l) return;
+  var a = getArtist(aid); var s = getSong(a, sid); if (!s) return;
+  s.title = t; s.lyrics = l;
+  save(); closeModal(); renderSidebar(); renderMain(); toast('已儲存「' + t + '」');
+}
+function delSong(aid, sid) {
+  var a = getArtist(aid); var s = getSong(a, sid); if (!s) return;
+  if (!confirm('確定刪除「' + s.title + '」？')) return;
+  a.songs = a.songs.filter(function(x) { return x.id !== sid; });
+  sel.delete(sid); save(); renderSidebar(); renderMain(); toast('已刪除「' + s.title + '」');
+}
+function deleteSelected() {
+  if (!sel.size) return;
+  if (!confirm('確定刪除已選 ' + sel.size + ' 首歌曲？')) return;
+  var a = getArtist(curId); if (!a) return;
+  a.songs = a.songs.filter(function(s) { return !sel.has(s.id); });
+  sel.clear(); save(); renderSidebar(); renderMain(); toast('已刪除選取歌曲');
+}
+function toggleSel(id) {
+  if (sel.has(id)) sel.delete(id); else sel.add(id);
+  renderMain();
+}
+function doSearch() {
+  var q = document.getElementById('searchInput').value.trim();
+  if (!curId && q) {
+    outer: for (var i = 0; i < db.artists.length; i++) {
+      var a = db.artists[i];
+      for (var j = 0; j < a.songs.length; j++) {
+        if (a.songs[j].title.indexOf(q) >= 0 || a.songs[j].lyrics.indexOf(q) >= 0) {
+          selectArtist(a.id); break outer;
+        }
+      }
+    }
+  }
+  renderMain(q);
+}
+
+// ─── PPT 匯出 ─────────────────────────────────────────────────
+function buildPPT(songs, filename) {
+  if (!pptxLoaded) { toast('PPT 套件尚未就緒，請稍候'); return; }
+  try {
+    var pres = new PptxGenJS();
+    pres.layout = 'LAYOUT_16x9';
+    for (var i = 0; i < songs.length; i++) {
+      var song = songs[i];
+      var ts = pres.addSlide(); ts.background = { color: '000000' };
+      ts.addText(song.title, { x:0, y:0, w:10, h:5.625, fontSize:36, fontFace:'微軟正黑體', color:'FFFFFF', align:'center', valign:'middle', bold:true, wrap:true });
+      var lines = splitLine(song.lyrics);
+      for (var j = 0; j < lines.length; j++) {
+        if (!lines[j].trim()) continue;
+        var sl = pres.addSlide(); sl.background = { color: '000000' };
+        sl.addText(lines[j].trim(), { x:0, y:0, w:10, h:5.625, fontSize:36, fontFace:'微軟正黑體', color:'FFFFFF', align:'center', valign:'middle', bold:false, wrap:false });
+      }
+    }
+    pres.writeFile({ fileName: filename + '.pptx' })
+      .then(function() { toast('✓ PPT 匯出成功！'); })
+      .catch(function(e) { toast('匯出失敗：' + e.message); });
+  } catch(e) { toast('錯誤：' + e.message); }
+}
+function quickExport(aid, sid) {
+  var a = getArtist(aid); var s = getSong(a, sid); if (!s) return;
+  buildPPT([s], a.name + '_' + s.title);
+}
+function exportSelected() {
+  var a = getArtist(curId); if (!a) { alert('請先選擇藝人'); return; }
+  var songs = sel.size ? a.songs.filter(function(s) { return sel.has(s.id); }) : a.songs;
+  if (!songs.length) { alert('沒有歌曲可匯出'); return; }
+  buildPPT(songs, sel.size ? a.name + '_已選歌曲' : a.name + '_完整歌單');
+}
+
+// ─── Modal ────────────────────────────────────────────────────
+function modal(html) {
+  var root = document.getElementById('modalRoot');
+  root.innerHTML = '<div class="modal-bg" id="mbg"><div class="modal">' + html + '</div></div>';
+  document.getElementById('mbg').addEventListener('click', function(e) { if (e.target.id === 'mbg') closeModal(); });
+}
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeModal(); });
+
+// ─── 小工具 ──────────────────────────────────────────────────
+function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function focus(id) { setTimeout(function() { var el = document.getElementById(id); if (el) el.focus(); }, 40); }
+
+// ─── 初始化 ──────────────────────────────────────────────────
+renderSidebar();
+renderMain();
+</script>
+</body>
+</html>
