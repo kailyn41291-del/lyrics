@@ -24,9 +24,15 @@ body{background:#000;color:#e5e2e1;font-family:'Inter',sans-serif;height:100vh;o
 .sid-nav::-webkit-scrollbar{width:4px}
 .sid-nav::-webkit-scrollbar-thumb{background:#262626;border-radius:10px}
 .sec-btn{display:flex;align-items:center;justify-content:space-between;width:100%;background:#353535;color:#adc6ff;border-left:2px solid #adc6ff;padding:8px 16px;cursor:pointer;border-top:none;border-right:none;border-bottom:none;font-family:'Inter',sans-serif;font-size:14px}
-.artist-sec{padding:4px 16px 4px}
-.artist-lbl{font-size:11px;color:#8e9192;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
-.artist-lbl .lbl-btns{display:flex;gap:2px}
+.artist-row-wrap{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;cursor:pointer;border-radius:6px;margin:2px 6px;transition:background .15s}
+.artist-row-wrap:hover{background:rgba(255,255,255,.05)}
+.artist-row-wrap.active{background:rgba(173,198,255,.08);border-left:2px solid #adc6ff;border-radius:0 6px 6px 0;margin-left:0;padding-left:10px}
+.artist-row-main{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.artist-row-name{font-size:14px;font-weight:500;color:#c9c6c5;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist-row-wrap:not(.active) .artist-row-name{color:#8e9192}
+.artist-row-count{font-size:11px;color:#8e9192;background:#262626;padding:1px 6px;border-radius:10px;flex-shrink:0}
+.artist-row-btns{display:flex;gap:2px;opacity:0;transition:opacity .15s;flex-shrink:0}
+.artist-row-wrap:hover .artist-row-btns{opacity:1}
 .icon-btn{background:none;border:none;cursor:pointer;color:#8e9192;padding:0 2px;line-height:1;display:flex;align-items:center}
 .icon-btn:hover{color:#c9c6c5}
 .song-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0 5px 16px;font-size:13px;color:#8e9192;cursor:pointer;border-radius:4px;user-select:none}
@@ -69,6 +75,12 @@ body{background:#000;color:#e5e2e1;font-family:'Inter',sans-serif;height:100vh;o
 .c-acts .icon-btn{color:#8e9192;font-size:17px}
 .c-acts .icon-btn:hover{color:#c9c6c5}
 .c-acts .icon-btn.danger:hover{color:#f87171}
+.fav-btn{color:#8e9192;margin-left:2px}
+.fav-btn:hover{color:#FFDD00}
+.fav-btn.faved{color:#FFDD00}
+.star-icon{font-family:'Material Symbols Outlined';font-size:19px;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;display:inline-block;line-height:1}
+.fav-btn.faved .star-icon{font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24}
+.star-filled{font-family:'Material Symbols Outlined';font-size:13px;color:#FFDD00;font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;display:inline-block;line-height:1}
 .card h3{font-size:16px;font-weight:600;color:#c9c6c5;margin-bottom:3px}
 .card .c-meta{font-size:13px;color:#8e9192;margin-bottom:14px}
 .c-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(68,71,72,.2);padding-top:10px}
@@ -209,12 +221,19 @@ function toast(msg) {
 }
 function splitLine(text, max) {
   max = max || MAX;
-  if (!text || !text.trim()) return [];
-  var lines = text.trim().split('\n');
+  if (!text) return [];
+  var lines = text.split('\n');
   var res = [];
+  var lastWasBlank = false;
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i].trim();
-    if (!line) continue;
+    if (!line) {
+      // 空行 → 插入 null 代表空白頁，但連續空行只插一次
+      if (!lastWasBlank) { res.push(null); }
+      lastWasBlank = true;
+      continue;
+    }
+    lastWasBlank = false;
     if (line.length <= max) { res.push(line); continue; }
     var rem = line;
     while (rem.length > max) {
@@ -228,6 +247,9 @@ function splitLine(text, max) {
     }
     if (rem) res.push(rem.trim());
   }
+  // 移除開頭與結尾的空白頁
+  while (res.length && res[0] === null) res.shift();
+  while (res.length && res[res.length - 1] === null) res.pop();
   return res;
 }
 
@@ -253,6 +275,8 @@ function splitLine(text, max) {
 function renderSidebar() {
   var nav = document.getElementById('sidNav');
   var h = '';
+
+  // ── 藝人區塊 ──
   h += '<button class="sec-btn"><div style="display:flex;align-items:center;gap:8px"><span class="material-symbols-outlined" style="font-size:17px">person</span>藝人</div><span class="material-symbols-outlined" style="font-size:17px">expand_more</span></button>';
   h += '<div style="background:rgba(0,0,0,.15);padding:4px 0">';
   if (!db.artists.length) {
@@ -261,28 +285,74 @@ function renderSidebar() {
     for (var i = 0; i < db.artists.length; i++) {
       var a = db.artists[i];
       var isActive = a.id === curId;
-      h += '<div class="artist-sec">';
-      h += '<div class="artist-lbl">';
-      h += '<span style="cursor:pointer;color:' + (isActive ? '#c9c6c5' : '#8e9192') + ';font-weight:' + (isActive ? '600' : '400') + '" data-select="' + esc(a.id) + '">' + esc(a.name) + '</span>';
-      h += '<div class="lbl-btns">';
-      h += '<button class="icon-btn" data-addsong="' + esc(a.id) + '" title="新增歌曲"><span class="material-symbols-outlined" style="font-size:14px">add</span></button>';
-      h += '<button class="icon-btn" data-delarist="' + esc(a.id) + '" title="刪除藝人"><span class="material-symbols-outlined" style="font-size:14px">delete</span></button>';
+      // 整行都可以點選藝人，右側按鈕獨立
+      h += '<div class="artist-row-wrap' + (isActive ? ' active' : '') + '" data-select="' + esc(a.id) + '">';
+      h += '<div class="artist-row-main" data-select="' + esc(a.id) + '">';
+      h += '<span class="material-symbols-outlined" style="font-size:16px;color:' + (isActive ? '#adc6ff' : '#8e9192') + '" data-select="' + esc(a.id) + '">person</span>';
+      h += '<span class="artist-row-name" data-select="' + esc(a.id) + '">' + esc(a.name) + '</span>';
+      h += '<span class="artist-row-count" data-select="' + esc(a.id) + '">' + a.songs.length + '</span>';
+      h += '</div>';
+      h += '<div class="artist-row-btns">';
+      h += '<button class="icon-btn" data-addsong="' + esc(a.id) + '" title="新增歌曲"><span class="material-symbols-outlined" style="font-size:15px" data-addsong="' + esc(a.id) + '">add</span></button>';
+      h += '<button class="icon-btn" data-delarist="' + esc(a.id) + '" title="刪除藝人"><span class="material-symbols-outlined" style="font-size:15px" data-delarist="' + esc(a.id) + '">delete</span></button>';
       h += '</div></div>';
-      for (var j = 0; j < a.songs.length; j++) {
-        var s = a.songs[j];
-        h += '<div class="song-row" data-play="' + esc(a.id) + ':' + esc(s.id) + '">';
-        h += '<span>' + esc(s.title) + '</span>';
-        h += '<div class="row-actions">';
-        h += '<button class="icon-btn" data-editsong="' + esc(a.id) + ':' + esc(s.id) + '" title="編輯"><span class="material-symbols-outlined" style="font-size:14px">edit</span></button>';
-        h += '<button class="icon-btn" data-play="' + esc(a.id) + ':' + esc(s.id) + '" title="匯出PPT"><span class="material-symbols-outlined" style="font-size:14px">download</span></button>';
-        h += '</div></div>';
+      // 展開的歌曲列表（只有選中的藝人才顯示）
+      if (isActive) {
+        for (var j = 0; j < a.songs.length; j++) {
+          var s = a.songs[j];
+          var isFav = db.favs && db.favs[s.id];
+          h += '<div class="song-row" data-play="' + esc(a.id) + ':' + esc(s.id) + '">';
+          h += '<span style="display:flex;align-items:center;gap:5px">';
+          if (isFav) h += '<span class="star-filled">star</span>';
+          h += esc(s.title) + '</span>';
+          h += '<div class="row-actions">';
+          h += '<button class="icon-btn" data-editsong="' + esc(a.id) + ':' + esc(s.id) + '" title="編輯"><span class="material-symbols-outlined" style="font-size:14px">edit</span></button>';
+          h += '<button class="icon-btn" data-play="' + esc(a.id) + ':' + esc(s.id) + '" title="匯出PPT"><span class="material-symbols-outlined" style="font-size:14px">download</span></button>';
+          h += '</div></div>';
+        }
       }
+    }
+  }
+  h += '</div>';
+
+  // ── 最近使用 ──
+  h += '<button class="sec-btn" style="margin-top:4px" data-section="recent"><div style="display:flex;align-items:center;gap:8px"><span class="material-symbols-outlined" style="font-size:17px">history</span>最近使用</div><span class="material-symbols-outlined" style="font-size:17px">expand_more</span></button>';
+  h += '<div style="background:rgba(0,0,0,.15);padding:4px 0">';
+  var recents = db.recents || [];
+  if (!recents.length) {
+    h += '<p style="padding:8px 16px;font-size:12px;color:#8e9192">尚無最近使用記錄</p>';
+  } else {
+    for (var r = 0; r < recents.length; r++) {
+      var rec = recents[r];
+      h += '<div class="song-row" data-play="' + esc(rec.aid) + ':' + esc(rec.sid) + '">';
+      h += '<div style="display:flex;flex-direction:column;gap:1px"><span>' + esc(rec.stitle) + '</span><span style="font-size:10px;color:#8e9192">' + esc(rec.aname) + '</span></div>';
+      h += '<div class="row-actions"><button class="icon-btn" data-play="' + esc(rec.aid) + ':' + esc(rec.sid) + '" title="匯出PPT"><span class="material-symbols-outlined" style="font-size:14px">download</span></button></div>';
       h += '</div>';
     }
   }
   h += '</div>';
-  h += '<div class="nav-a"><span class="material-symbols-outlined" style="font-size:17px">history</span> 最近使用</div>';
-  h += '<div class="nav-a"><span class="material-symbols-outlined" style="font-size:17px">star</span> 我的最愛</div>';
+
+  // ── 我的最愛 ──
+  h += '<button class="sec-btn" style="margin-top:4px" data-section="favs"><div style="display:flex;align-items:center;gap:8px"><span class="material-symbols-outlined" style="font-size:17px">star</span>我的最愛</div><span class="material-symbols-outlined" style="font-size:17px">expand_more</span></button>';
+  h += '<div style="background:rgba(0,0,0,.15);padding:4px 0">';
+  var favs = db.favs || {};
+  var favCount = 0;
+  for (var fi = 0; fi < db.artists.length; fi++) {
+    var fa = db.artists[fi];
+    for (var fj = 0; fj < fa.songs.length; fj++) {
+      var fs = fa.songs[fj];
+      if (favs[fs.id]) {
+        favCount++;
+        h += '<div class="song-row" data-play="' + esc(fa.id) + ':' + esc(fs.id) + '">';
+        h += '<div style="display:flex;flex-direction:column;gap:1px"><span>' + esc(fs.title) + '</span><span style="font-size:10px;color:#8e9192">' + esc(fa.name) + '</span></div>';
+        h += '<div class="row-actions"><button class="icon-btn" data-play="' + esc(fa.id) + ':' + esc(fs.id) + '" title="匯出PPT"><span class="material-symbols-outlined" style="font-size:14px">download</span></button></div>';
+        h += '</div>';
+      }
+    }
+  }
+  if (!favCount) h += '<p style="padding:8px 16px;font-size:12px;color:#8e9192">尚無我的最愛</p>';
+  h += '</div>';
+
   nav.innerHTML = h;
 }
 
@@ -337,7 +407,10 @@ function renderMain(filter) {
     h += '<button class="icon-btn" data-editsong="' + esc(artist.id) + ':' + esc(s.id) + '" title="編輯"><span class="material-symbols-outlined" style="font-size:17px">edit</span></button>';
     h += '<button class="icon-btn" data-play="' + esc(artist.id) + ':' + esc(s.id) + '" title="匯出PPT"><span class="material-symbols-outlined" style="font-size:17px">download</span></button>';
     h += '<button class="icon-btn danger" data-delsong="' + esc(artist.id) + ':' + esc(s.id) + '" title="刪除"><span class="material-symbols-outlined" style="font-size:17px">delete</span></button>';
-    h += '</div></div>';
+    h += '</div>';
+    var isFav = db.favs && db.favs[s.id];
+    h += '<button class="icon-btn fav-btn' + (isFav ? ' faved' : '') + '" data-togglefav="' + esc(artist.id) + ':' + esc(s.id) + '" title="' + (isFav ? '移除最愛' : '加入最愛') + '"><span class="star-icon">star</span></button>';
+    h += '</div>';
     h += '<h3>' + esc(s.title) + '</h3>';
     h += '<p class="c-meta">' + s.lyrics.split('\n').filter(function(l) { return l.trim(); }).length + ' 行歌詞・' + slideN + ' 張投影片</p>';
     h += '<div class="c-foot"><div class="c-preview"><span class="material-symbols-outlined" style="font-size:15px">music_note</span><span>' + esc(preview) + '…</span></div>';
@@ -371,7 +444,10 @@ document.addEventListener('click', function(e) {
       var parts = el.dataset.delsong.split(':');
       delSong(parts[0], parts[1]); return;
     }
-    if (el.dataset.toggle) { toggleSel(el.dataset.toggle); return; }
+    if (el.dataset.togglefav) {
+      var parts = el.dataset.togglefav.split(':');
+      toggleFav(parts[0], parts[1]); return;
+    }
     if (el.dataset.clearsel) { sel.clear(); renderMain(); return; }
     if (el.dataset.addhere) { openAddSong(); return; }
 
@@ -452,7 +528,29 @@ function deleteSelected() {
   a.songs = a.songs.filter(function(s) { return !sel.has(s.id); });
   sel.clear(); save(); renderSidebar(); renderMain(); toast('已刪除選取歌曲');
 }
-function toggleSel(id) {
+function toggleFav(aid, sid) {
+  var a = getArtist(aid); var s = getSong(a, sid); if (!s) return;
+  if (!db.favs) db.favs = {};
+  if (db.favs[sid]) {
+    delete db.favs[sid];
+    toast('已從最愛移除「' + s.title + '」');
+  } else {
+    db.favs[sid] = { aid: aid, sid: sid, aname: a.name, stitle: s.title };
+    toast('⭐ 已加入最愛「' + s.title + '」');
+  }
+  save(); renderSidebar(); renderMain();
+}
+function addRecent(aid, sid) {
+  var a = getArtist(aid); var s = getSong(a, sid); if (!s) return;
+  if (!db.recents) db.recents = [];
+  // 移除舊的同首歌記錄
+  db.recents = db.recents.filter(function(r) { return r.sid !== sid; });
+  // 加到最前面
+  db.recents.unshift({ aid: aid, sid: sid, aname: a.name, stitle: s.title });
+  // 只保留最近 8 筆
+  if (db.recents.length > 8) db.recents = db.recents.slice(0, 8);
+  save();
+}
   if (sel.has(id)) sel.delete(id); else sel.add(id);
   renderMain();
 }
@@ -483,9 +581,10 @@ function buildPPT(songs, filename) {
       ts.addText(song.title, { x:0, y:0, w:10, h:5.625, fontSize:36, fontFace:'微軟正黑體', color:'FFFFFF', align:'center', valign:'middle', bold:true, wrap:true });
       var lines = splitLine(song.lyrics);
       for (var j = 0; j < lines.length; j++) {
-        if (!lines[j].trim()) continue;
         var sl = pres.addSlide(); sl.background = { color: '000000' };
-        sl.addText(lines[j].trim(), { x:0, y:0, w:10, h:5.625, fontSize:36, fontFace:'微軟正黑體', color:'FFFFFF', align:'center', valign:'middle', bold:false, wrap:false });
+        if (lines[j] !== null) {
+          sl.addText(lines[j].trim(), { x:0, y:0, w:10, h:5.625, fontSize:36, fontFace:'微軟正黑體', color:'FFFFFF', align:'center', valign:'middle', bold:false, wrap:false });
+        }
       }
     }
     pres.writeFile({ fileName: filename + '.pptx' })
@@ -495,6 +594,8 @@ function buildPPT(songs, filename) {
 }
 function quickExport(aid, sid) {
   var a = getArtist(aid); var s = getSong(a, sid); if (!s) return;
+  addRecent(aid, sid);
+  renderSidebar();
   buildPPT([s], a.name + '_' + s.title);
 }
 function exportSelected() {
